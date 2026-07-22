@@ -2,6 +2,8 @@
 """
 p25_channel_power_logger.py
 
+Lawrence Billson 2026 (with a big assist from Claude and Gemini)
+
 Drive-test channel power logger for a Tektronix RSA306B, using the
 Tektronix RSA_API (direct USB control) rather than SignalVu-PC automation.
 
@@ -12,29 +14,31 @@ a power (linear) average of N sweeps per reading, output at ~1 Hz.
 --------------------------------------------------------------------------
 SETUP (do this once)
 --------------------------------------------------------------------------
-1. CLOSE SignalVu-PC completely (check Task Manager too). The RSA306B can
-   only be held open by one application at a time. If SignalVu-PC (or a
-   leftover process from it) still owns the USB device, this script will
-   either fail to connect or silently read stale/garbage data - this is
-   almost certainly why your previous script "kind of worked" but never
-   changed when you removed the signal.
 
-2. Download and install the RSA API (64-bit, Windows) from Tektronix:
+1. Download and install the RSA API (64-bit, Windows) from Tektronix:
    https://www.tek.com/model/rsa306-software
    This installs RSA_API.dll, normally under:
    C:\\Tektronix\\RSA_API\\lib\\x64
 
-3. Download RSA_API.py (the ctypes Python wrapper) from Tektronix's repo:
+2. Download RSA_API.py (the ctypes Python wrapper) from Tektronix's repo:
    https://github.com/tektronix/RSA_API/blob/master/Python/RSA_API.py
    Put it in the same folder as this script (or update RSA_API_PY_DIR below).
 
-4. pip install numpy pyserial pynmea2
+3. pip install numpy pyserial pynmea2
 
-5. Update RSA_API_DLL_DIR and RSA_API_PY_DIR below to match your install.
+4. Update RSA_API_DLL_DIR and RSA_API_PY_DIR below to match your install.
    Update GPS_PORT below to match your GPS receiver's COM port (Device
    Manager -> Ports (COM & LPT)).
 
-6. Run: python p25_channel_power_logger.py
+--------------------------------------------------------------------------
+ USE
+--------------------------------------------------------------------------
+To use:
+
+1. Open SignalVu-PC - find the signal you're interested in, then DISCONNECT
+from the instrument.
+
+2. Run: python p25_channel_power_logger.py
    Each reading is printed to the console AND appended to a timestamped
    CSV file in the working directory (lat/lon/elevation come from your
    GPS's GGA NMEA sentences).
@@ -90,8 +94,8 @@ except OSError as e:
     sys.exit(1)
 
 # ============================ MEASUREMENT SETTINGS ============================
-CENTER_FREQ_HZ = 502.780e6      # P25 control channel center
-REF_LEVEL_DBM = -40.0           # as requested
+CENTER_FREQ_HZ = 491.260e6      # P25 control channel center
+REF_LEVEL_DBM = -40.0           # Reference leval - Must be higher than the expected signal
 CHANNEL_BW_HZ = 12500.0         # P25 Phase 1 nominal channel bandwidth (12.5 kHz)
 SPAN_HZ = 25000.0               # 2x channel BW gives margin either side for integration
 RBW_HZ = 100.0                  # narrow relative to channel BW for accurate integration
@@ -302,11 +306,6 @@ def main():
         f"Integrating channel power over {CHANNEL_BW_HZ / 1e3:.2f} kHz, "
         f"averaging {SWEEPS_TO_AVERAGE} sweeps per reading.\n"
     )
-    print("Note: with ref level set 40+ dB above your ~-83 dBm signal, you're leaving")
-    print("a lot of headroom unused, which raises the effective displayed noise floor.")
-    print("That's fine if -40 dBm matches what you use in SignalVu-PC for comparison,")
-    print("but for best sensitivity on a weak signal you'd normally set ref level closer")
-    print("to the expected peak (e.g. -60 to -70 dBm) if you can guarantee no overload.\n")
 
     gps = GPSReader(GPS_PORT, GPS_BAUD)
     gps.start()
